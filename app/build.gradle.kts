@@ -3,11 +3,27 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
+val testInterstitialId = "ca-app-pub-3940256099942544/1033173712"
+val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
+val admobAppId = providers.gradleProperty("ADMOB_APP_ID").orElse(testAdmobAppId).get()
+val admobInterstitialId = providers.gradleProperty("ADMOB_INTERSTITIAL_ID").orElse(testInterstitialId).get()
+val admobRewardedId = providers.gradleProperty("ADMOB_REWARDED_ID").orElse(testRewardedId).get()
+
 android {
     namespace = "com.numberhot.app"
     compileSdk = 36
-    defaultConfig { applicationId = "com.numberhot.app"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1.0.0" }
-    buildFeatures { compose = true }
+    defaultConfig {
+        applicationId = "com.numberhot.app"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.1.0"
+        manifestPlaceholders["admobAppId"] = admobAppId
+        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobInterstitialId\"")
+        buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobRewardedId\"")
+    }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
