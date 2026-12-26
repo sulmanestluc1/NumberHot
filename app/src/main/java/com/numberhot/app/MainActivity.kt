@@ -72,8 +72,8 @@ class MainActivity : ComponentActivity() {
     private var interstitial: InterstitialAd? = null
     private var rewarded: RewardedAd? = null
     private var lastInterstitialAt = 0L
-    private val interstitialId = "ca-app-pub-3940256099942544/1033173712"
-    private val rewardedId = "ca-app-pub-3940256099942544/5224354917"
+    private val interstitialId = BuildConfig.ADMOB_INTERSTITIAL_ID
+    private val rewardedId = BuildConfig.ADMOB_REWARDED_ID
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestAdConsent()
@@ -163,7 +163,7 @@ private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> 
     val vip = daily.drop(3)
     val current = lang ?: AppLang.ES
     MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Green, background = Paper)) {
-        Surface(Modifier.fillMaxSize(), color = Paper) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = Paper) {
             when {
                 lang == null -> LanguageScreen { selected -> lang = selected; prefs.edit().putString("lang", selected.name).apply() }
                 !registered -> RegistrationScreen(current, first, last, { first = it }, { last = it }) {
