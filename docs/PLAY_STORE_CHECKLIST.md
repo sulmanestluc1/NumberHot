@@ -7,6 +7,11 @@
 - Current AdMob IDs are Google's TEST IDs only. They must not be used as the production monetization setup.
 - A production release requires a signed Android App Bundle (.aab), not just the debug APK.
 
+## Public policy links
+- Privacy policy draft: https://github.com/sulmanestluc1/NumberHot/blob/main/PRIVACY_POLICY.md
+- Terms draft: https://github.com/sulmanestluc1/NumberHot/blob/main/TERMS.md
+- These pages contain a contact-email placeholder and are not ready for Play Console until replaced with a real monitored email.
+
 ## Owner inputs and account actions still required
 1. A real publisher support/privacy email address to replace the placeholder in the privacy policy.
 2. An approved AdMob account and the production AdMob App ID, regular interstitial ad unit ID, and VIP rewarded ad unit ID.
