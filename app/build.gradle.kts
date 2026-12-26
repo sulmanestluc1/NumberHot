@@ -6,9 +6,9 @@ plugins {
 val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
 val testInterstitialId = "ca-app-pub-3940256099942544/1033173712"
 val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
-val admobAppId = providers.gradleProperty("ADMOB_APP_ID").orElse(testAdmobAppId).get()
-val admobInterstitialId = providers.gradleProperty("ADMOB_INTERSTITIAL_ID").orElse(testInterstitialId).get()
-val admobRewardedId = providers.gradleProperty("ADMOB_REWARDED_ID").orElse(testRewardedId).get()
+val admobAppId = providers.gradleProperty("ADMOB_APP_ID").orNull?.takeIf { it.isNotBlank() } ?: testAdmobAppId
+val admobInterstitialId = providers.gradleProperty("ADMOB_INTERSTITIAL_ID").orNull?.takeIf { it.isNotBlank() } ?: testInterstitialId
+val admobRewardedId = providers.gradleProperty("ADMOB_REWARDED_ID").orNull?.takeIf { it.isNotBlank() } ?: testRewardedId
 val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
 if (releaseRequested && (admobAppId == testAdmobAppId || admobInterstitialId == testInterstitialId || admobRewardedId == testRewardedId)) {
     throw GradleException("Set production ADMOB_APP_ID, ADMOB_INTERSTITIAL_ID and ADMOB_REWARDED_ID before building a release.")
