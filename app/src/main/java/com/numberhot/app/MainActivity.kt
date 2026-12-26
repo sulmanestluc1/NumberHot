@@ -26,6 +26,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 import java.security.MessageDigest
@@ -105,9 +106,11 @@ class MainActivity : ComponentActivity() {
         }
     }
     private fun showPrivacyOptions() {
-        UserMessagingPlatform.showPrivacyOptionsForm(this) {
-            val consentInfo = UserMessagingPlatform.getConsentInformation(this)
-            initializeAdsIfAllowed(consentInfo.canRequestAds())
+        val consentInfo = UserMessagingPlatform.getConsentInformation(this)
+        if (consentInfo.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
+            UserMessagingPlatform.showPrivacyOptionsForm(this) {
+                initializeAdsIfAllowed(consentInfo.canRequestAds())
+            }
         }
     }
     private fun loadInterstitial() {
@@ -118,10 +121,12 @@ class MainActivity : ComponentActivity() {
     }
     private fun showRegularAd(done: () -> Unit) {
         val ad = interstitial
+        val adPrefs = getSharedPreferences("numberhot", 0)
+        lastInterstitialAt = adPrefs.getLong("last_interstitial_at", lastInterstitialAt)
         if (ad == null || System.currentTimeMillis() - lastInterstitialAt < 4 * 60 * 60 * 1000L) { done(); return }
         interstitial = null
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() { lastInterstitialAt = System.currentTimeMillis(); done(); loadInterstitial() }
+            override fun onAdDismissedFullScreenContent() { lastInterstitialAt = System.currentTimeMillis(); adPrefs.edit().putLong("last_interstitial_at", lastInterstitialAt).apply(); done(); loadInterstitial() }
             override fun onAdFailedToShowFullScreenContent(error: AdError) { done(); loadInterstitial() }
         }
         ad.show(this)
