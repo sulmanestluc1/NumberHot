@@ -26,6 +26,8 @@ import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
 import java.security.MessageDigest
 import java.time.LocalDate
 
@@ -48,7 +50,8 @@ private fun tr(lang: AppLang, key: String): String {
         "reveal" to listOf("Dekouvri 2 boul VIP","Reveal 2 VIP balls","Descubrir 2 bolas VIP","Révéler 2 boules VIP"),
         "settings" to listOf("Paramèt","Settings","Ajustes","Paramètres"),
         "change" to listOf("Chanje lang","Change language","Cambiar idioma","Changer la langue"),
-        "disclaimer" to listOf("Sijesyon chak jou sèlman. Pa gen garanti sou rezilta tiraj.","Daily suggestions only. No lottery result is guaranteed.","Solo sugerencias diarias. No se garantizan resultados.","Suggestions quotidiennes uniquement. Aucun résultat n’est garanti.")
+        "disclaimer" to listOf("Sijesyon chak jou sèlman. Pa gen garanti sou rezilta tiraj.","Daily suggestions only. No lottery result is guaranteed.","Solo sugerencias diarias. No se garantizan resultados.","Suggestions quotidiennes uniquement. Aucun résultat n’est garanti."),
+        "privacy" to listOf("Chwa konfidansyalite","Privacy choices","Opciones de privacidad","Options de confidentialité")
     )
     return data[key]?.get(lang.ordinal) ?: key
 }
@@ -73,9 +76,39 @@ class MainActivity : ComponentActivity() {
     private val rewardedId = "ca-app-pub-3940256099942544/5224354917"
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        MobileAds.initialize(this) {}
-        loadInterstitial(); loadRewarded()
-        setContent { NumberHotApp(::showRegularAd, ::showVipAd) }
+        requestAdConsent()
+        setContent { NumberHotApp(::showRegularAd, ::showVipAd, ::showPrivacyOptions) }
+    }
+    private var adsInitialized = false
+    private fun requestAdConsent() {
+        val consentInfo = UserMessagingPlatform.getConsentInformation(this)
+        val params = ConsentRequestParameters.Builder().build()
+        consentInfo.requestConsentInfoUpdate(
+            this,
+            params,
+            {
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(this) {
+                    initializeAdsIfAllowed(consentInfo.canRequestAds())
+                }
+            },
+            {
+                initializeAdsIfAllowed(consentInfo.canRequestAds())
+            }
+        )
+    }
+    private fun initializeAdsIfAllowed(allowed: Boolean) {
+        if (!allowed || adsInitialized) return
+        adsInitialized = true
+        MobileAds.initialize(this) {
+            loadInterstitial()
+            loadRewarded()
+        }
+    }
+    private fun showPrivacyOptions() {
+        UserMessagingPlatform.showPrivacyOptionsForm(this) {
+            val consentInfo = UserMessagingPlatform.getConsentInformation(this)
+            initializeAdsIfAllowed(consentInfo.canRequestAds())
+        }
     }
     private fun loadInterstitial() {
         InterstitialAd.load(this, interstitialId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
@@ -103,16 +136,18 @@ class MainActivity : ComponentActivity() {
         val ad = rewarded
         if (ad == null) { done(); loadRewarded(); return }
         rewarded = null
+        var revealed = false
+        val revealOnce = { if (!revealed) { revealed = true; done() } }
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdFailedToShowFullScreenContent(error: AdError) { done(); loadRewarded() }
-            override fun onAdDismissedFullScreenContent() { loadRewarded() }
+            override fun onAdFailedToShowFullScreenContent(error: AdError) { revealOnce(); loadRewarded() }
+            override fun onAdDismissedFullScreenContent() { revealOnce(); loadRewarded() }
         }
-        ad.show(this) { done() }
+        ad.show(this) { revealOnce() }
     }
 }
 
 @Composable
-private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> Unit) -> Unit) {
+private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> Unit) -> Unit, showPrivacyOptions: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("numberhot", 0) }
     var lang by remember { mutableStateOf(runCatching { AppLang.valueOf(prefs.getString("lang", "") ?: "") }.getOrNull()) }
@@ -135,7 +170,7 @@ private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> 
                     prefs.edit().putString("first", first.trim()).putString("last", last.trim()).putString("registered_date", LocalDate.now().toString()).putBoolean("registered", true).apply()
                     registered = true
                 }
-                settings -> SettingsScreen(current, { settings = false }) { selected -> lang = selected; prefs.edit().putString("lang", selected.name).apply(); settings = false }
+                settings -> SettingsScreen(current, { settings = false }, { selected -> lang = selected; prefs.edit().putString("lang", selected.name).apply(); settings = false }, showPrivacyOptions)
                 else -> HomeScreen(current, regular, vip, regularShown, vipShown, { settings = true }, { showRegularAd { regularShown = true; prefs.edit().putBoolean("regular_" + date, true).apply() } }, { if (!vipShown) showVipAd { vipShown = true; prefs.edit().putBoolean("vip_" + date, true).apply() } })
             }
         }
@@ -198,7 +233,7 @@ private fun Ball(number: Int, visible: Boolean, vip: Boolean, modifier: Modifier
     }
 }
 @Composable
-private fun SettingsScreen(lang: AppLang, back: () -> Unit, change: (AppLang) -> Unit) {
+private fun SettingsScreen(lang: AppLang, back: () -> Unit, change: (AppLang) -> Unit, showPrivacyOptions: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text(tr(lang, "settings"), color = Forest, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         TextButton(onClick = back) { Text("←") }
@@ -206,5 +241,7 @@ private fun SettingsScreen(lang: AppLang, back: () -> Unit, change: (AppLang) ->
         AppLang.values().forEach { item ->
             TextButton(onClick = { change(item) }) { Text(when (item) { AppLang.HT -> "🇭🇹 Kreyòl"; AppLang.EN -> "🇺🇸 English"; AppLang.ES -> "🇪🇸 Español"; AppLang.FR -> "🇫🇷 Français" }) }
         }
+        Spacer(Modifier.height(16.dp))
+        TextButton(onClick = showPrivacyOptions) { Text(tr(lang, "privacy")) }
     }
 }
