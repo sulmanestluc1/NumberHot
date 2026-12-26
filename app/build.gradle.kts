@@ -5,8 +5,8 @@ plugins {
 }
 android {
     namespace = "com.numberhot.app"
-    compileSdk = 35
-    defaultConfig { applicationId = "com.numberhot.app"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "1.0.0" }
+    compileSdk = 36
+    defaultConfig { applicationId = "com.numberhot.app"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1.0.0" }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
@@ -19,5 +19,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
