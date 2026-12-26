@@ -14,7 +14,7 @@
 
 ## Owner inputs and account actions still required
 1. A real publisher support/privacy email address to replace the placeholder in the privacy policy.
-2. An approved AdMob account and the production AdMob App ID, regular interstitial ad unit ID, and VIP rewarded ad unit ID.
+2. An approved AdMob account and the production AdMob App ID, regular interstitial ad unit ID, and VIP rewarded ad unit ID. Add them as GitHub Actions repository secrets named `ADMOB_APP_ID`, `ADMOB_INTERSTITIAL_ID`, and `ADMOB_REWARDED_ID`; the CI workflow will then inject them into future builds. Never put these values in public source code.
 3. A verified Google Play Console developer account.
 4. A decision on the countries where the app will be distributed and evidence that the app's lottery-related purpose complies with local law and Google Play policy.
 5. Review the app's Data safety form, content rating, target audience, ads declaration, app access and store listing in Play Console.
