@@ -50,13 +50,12 @@ private fun tr(lang: AppLang, key: String): String {
     )
     return data[key]?.get(lang.ordinal) ?: key
 }
-private fun dailyNumbers(date: String, slot: String): List<Int> {
-    val bytes = MessageDigest.getInstance("SHA-256").digest((date + "|" + slot + "|numberhot-v1").toByteArray())
+private fun dailyNumberSet(date: String): List<Int> {
+    val bytes = MessageDigest.getInstance("SHA-256").digest((date + "|numberhot-daily-v1").toByteArray())
     val pool = (0..99).toMutableList()
-    val count = if (slot == "regular") 3 else 2
     val result = mutableListOf<Int>()
     var i = 0
-    while (result.size < count) {
+    while (result.size < 5) {
         val b = bytes[i % bytes.size].toInt() and 255
         val index = (b * 31 + i * 17) % pool.size
         result.add(pool.removeAt(index)); i++
@@ -119,11 +118,12 @@ private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> 
     var last by remember { mutableStateOf(prefs.getString("last", "") ?: "") }
     var registered by remember { mutableStateOf(prefs.getBoolean("registered", false)) }
     var settings by remember { mutableStateOf(false) }
-    var regularShown by remember { mutableStateOf(false) }
-    var vipShown by remember { mutableStateOf(false) }
     val date = LocalDate.now().toString()
-    val regular = remember(date) { dailyNumbers(date, "regular") }
-    val vip = remember(date) { dailyNumbers(date, "vip") }
+    var regularShown by remember(date) { mutableStateOf(prefs.getBoolean("regular_" + date, false)) }
+    var vipShown by remember(date) { mutableStateOf(prefs.getBoolean("vip_" + date, false)) }
+    val daily = remember(date) { dailyNumberSet(date) }
+    val regular = daily.take(3)
+    val vip = daily.drop(3)
     val current = lang ?: AppLang.ES
     MaterialTheme(colorScheme = lightColorScheme(primary = Forest, secondary = Green, background = Paper)) {
         Surface(Modifier.fillMaxSize(), color = Paper) {
@@ -134,7 +134,7 @@ private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> 
                     registered = true
                 }
                 settings -> SettingsScreen(current, { settings = false }) { selected -> lang = selected; prefs.edit().putString("lang", selected.name).apply(); settings = false }
-                else -> HomeScreen(current, regular, vip, regularShown, vipShown, { settings = true }, { showRegularAd { regularShown = true } }, { if (!vipShown) showVipAd { vipShown = true } })
+                else -> HomeScreen(current, regular, vip, regularShown, vipShown, { settings = true }, { showRegularAd { regularShown = true; prefs.edit().putBoolean("regular_" + date, true).apply() } }, { if (!vipShown) showVipAd { vipShown = true; prefs.edit().putBoolean("vip_" + date, true).apply() } })
             }
         }
     }
