@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
             override fun onAdDismissedFullScreenContent() { lastInterstitialAt = System.currentTimeMillis(); done(); loadInterstitial() }
             override fun onAdFailedToShowFullScreenContent(error: AdError) { done(); loadInterstitial() }
         }
-        ad.show(this) {}
+        ad.show(this)
     }
     private fun loadRewarded() {
         RewardedAd.load(this, rewardedId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
