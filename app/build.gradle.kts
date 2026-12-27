@@ -10,7 +10,7 @@ val regularInterstitialId = providers.gradleProperty("ADMOB_REGULAR_INTERSTITIAL
 val vipInterstitialId = providers.gradleProperty("ADMOB_VIP_INTERSTITIAL_ID").orNull?.takeIf { it.isNotBlank() }
     ?: "ca-app-pub-2989444836657930/3204328237"
 val appOpenAdId = providers.gradleProperty("ADMOB_APP_OPEN_AD_ID").orNull?.takeIf { it.isNotBlank() }
-    ?: "ca-app-pub-3940256099942544/9257395921"
+    ?: "ca-app-pub-2989444836657930/3976364757"
 
 android {
     namespace = "com.numberhot.app"
