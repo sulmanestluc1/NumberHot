@@ -9,6 +9,8 @@ val regularInterstitialId = providers.gradleProperty("ADMOB_REGULAR_INTERSTITIAL
     ?: "ca-app-pub-2989444836657930/3129352795"
 val vipInterstitialId = providers.gradleProperty("ADMOB_VIP_INTERSTITIAL_ID").orNull?.takeIf { it.isNotBlank() }
     ?: "ca-app-pub-2989444836657930/3204328237"
+val appOpenAdId = providers.gradleProperty("ADMOB_APP_OPEN_AD_ID").orNull?.takeIf { it.isNotBlank() }
+    ?: "ca-app-pub-3940256099942544/9257395921"
 
 android {
     namespace = "com.numberhot.app"
@@ -22,6 +24,7 @@ android {
         manifestPlaceholders["admobAppId"] = admobAppId
         buildConfigField("String", "ADMOB_REGULAR_INTERSTITIAL_ID", "\"$regularInterstitialId\"")
         buildConfigField("String", "ADMOB_VIP_INTERSTITIAL_ID", "\"$vipInterstitialId\"")
+        buildConfigField("String", "ADMOB_APP_OPEN_AD_ID", "\"$appOpenAdId\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
