@@ -25,7 +25,6 @@ import com.google.android.gms.ads.*
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.appopen.AppOpenAd
-import com.google.android.gms.ads.appopen.AppOpenAdLoadCallback
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -162,7 +161,7 @@ class MainActivity : ComponentActivity() {
     private fun loadAppOpenAd() {
         if (loadingAppOpenAd || appOpenAd != null) return
         loadingAppOpenAd = true
-        AppOpenAd.load(this, appOpenAdId, AdRequest.Builder().build(), object : AppOpenAdLoadCallback() {
+        AppOpenAd.load(this, appOpenAdId, AdRequest.Builder().build(), object : AppOpenAd.AppOpenAdLoadCallback() {
             override fun onAdLoaded(ad: AppOpenAd) {
                 appOpenAd = ad
                 appOpenAdLoadedAt = System.currentTimeMillis()
