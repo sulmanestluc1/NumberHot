@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.sp
 import com.google.android.gms.ads.*
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.gms.ads.appopen.AppOpenAd
+import com.google.android.gms.ads.appopen.AppOpenAdLoadCallback
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -70,13 +72,26 @@ private fun dailyNumberSet(date: String): List<Int> {
 class MainActivity : ComponentActivity() {
     private var regularInterstitial: InterstitialAd? = null
     private var vipInterstitial: InterstitialAd? = null
-    private var lastInterstitialAt = 0L
+    private var appOpenAd: AppOpenAd? = null
+    private var appOpenAdLoadedAt = 0L
+    private var loadingAppOpenAd = false
+    private var showingAppOpenAd = false
+    private var resetBallsOnForeground: (() -> Unit)? = null
     private val regularInterstitialId = BuildConfig.ADMOB_REGULAR_INTERSTITIAL_ID
     private val vipInterstitialId = BuildConfig.ADMOB_VIP_INTERSTITIAL_ID
+    private val appOpenAdId = BuildConfig.ADMOB_APP_OPEN_AD_ID
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestAdConsent()
-        setContent { NumberHotApp(::showRegularAd, ::showVipAd, ::showPrivacyOptions) }
+        setContent { NumberHotApp(::showRegularAd, ::showVipAd, ::showPrivacyOptions) { reset -> resetBallsOnForeground = reset } }
+    }
+    override fun onStart() {
+        super.onStart()
+        resetBallsOnForeground?.invoke()
+        val prefs = getSharedPreferences("numberhot", 0)
+        val hasOpenedBefore = prefs.getBoolean("has_opened_before", false)
+        if (hasOpenedBefore) showAppOpenAdIfAvailable()
+        else prefs.edit().putBoolean("has_opened_before", true).apply()
     }
     private var adsInitialized = false
     private fun requestAdConsent() {
@@ -101,6 +116,7 @@ class MainActivity : ComponentActivity() {
         MobileAds.initialize(this) {
             loadRegularInterstitial()
             loadVipInterstitial()
+            loadAppOpenAd()
         }
     }
     private fun showPrivacyOptions() {
@@ -125,12 +141,10 @@ class MainActivity : ComponentActivity() {
     }
     private fun showRegularAd(done: () -> Unit) {
         val ad = regularInterstitial
-        val adPrefs = getSharedPreferences("numberhot", 0)
-        lastInterstitialAt = adPrefs.getLong("last_interstitial_at", lastInterstitialAt)
-        if (ad == null || System.currentTimeMillis() - lastInterstitialAt < 4 * 60 * 60 * 1000L) { done(); return }
+        if (ad == null) { done(); loadRegularInterstitial(); return }
         regularInterstitial = null
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() { lastInterstitialAt = System.currentTimeMillis(); adPrefs.edit().putLong("last_interstitial_at", lastInterstitialAt).apply(); done(); loadRegularInterstitial() }
+            override fun onAdDismissedFullScreenContent() { done(); loadRegularInterstitial() }
             override fun onAdFailedToShowFullScreenContent(error: AdError) { done(); loadRegularInterstitial() }
         }
         ad.show(this)
@@ -145,10 +159,48 @@ class MainActivity : ComponentActivity() {
         }
         ad.show(this)
     }
+    private fun loadAppOpenAd() {
+        if (loadingAppOpenAd || appOpenAd != null) return
+        loadingAppOpenAd = true
+        AppOpenAd.load(this, appOpenAdId, AdRequest.Builder().build(), object : AppOpenAdLoadCallback() {
+            override fun onAdLoaded(ad: AppOpenAd) {
+                appOpenAd = ad
+                appOpenAdLoadedAt = System.currentTimeMillis()
+                loadingAppOpenAd = false
+            }
+            override fun onAdFailedToLoad(error: LoadAdError) {
+                appOpenAd = null
+                loadingAppOpenAd = false
+            }
+        })
+    }
+    private fun showAppOpenAdIfAvailable() {
+        if (showingAppOpenAd) return
+        val ad = appOpenAd
+        val fresh = System.currentTimeMillis() - appOpenAdLoadedAt < 4 * 60 * 60 * 1000L
+        if (ad == null || !fresh) {
+            appOpenAd = null
+            loadAppOpenAd()
+            return
+        }
+        showingAppOpenAd = true
+        appOpenAd = null
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                showingAppOpenAd = false
+                loadAppOpenAd()
+            }
+            override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                showingAppOpenAd = false
+                loadAppOpenAd()
+            }
+        }
+        ad.show(this)
+    }
 }
 
 @Composable
-private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> Unit) -> Unit, showPrivacyOptions: () -> Unit) {
+private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> Unit) -> Unit, showPrivacyOptions: () -> Unit, registerReset: ((() -> Unit) -> Unit)) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("numberhot", 0) }
     var lang by remember { mutableStateOf(runCatching { AppLang.valueOf(prefs.getString("lang", "") ?: "") }.getOrNull()) }
@@ -157,8 +209,9 @@ private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> 
     var registered by remember { mutableStateOf(prefs.getBoolean("registered", false)) }
     var settings by remember { mutableStateOf(false) }
     val date = LocalDate.now().toString()
-    var regularShown by remember(date) { mutableStateOf(prefs.getBoolean("regular_" + date, false)) }
-    var vipShown by remember(date) { mutableStateOf(prefs.getBoolean("vip_" + date, false)) }
+    var regularShown by remember(date) { mutableStateOf(false) }
+    var vipShown by remember(date) { mutableStateOf(false) }
+    SideEffect { registerReset { regularShown = false; vipShown = false } }
     val daily = remember(date) { dailyNumberSet(date) }
     val regular = daily.take(3)
     val vip = daily.drop(3)
@@ -172,7 +225,7 @@ private fun NumberHotApp(showRegularAd: (() -> Unit) -> Unit, showVipAd: (() -> 
                     registered = true
                 }
                 settings -> SettingsScreen(current, { settings = false }, { selected -> lang = selected; prefs.edit().putString("lang", selected.name).apply(); settings = false }, showPrivacyOptions)
-                else -> HomeScreen(current, regular, vip, regularShown, vipShown, { settings = true }, { showRegularAd { regularShown = true; prefs.edit().putBoolean("regular_" + date, true).apply() } }, { if (!vipShown) showVipAd { vipShown = true; prefs.edit().putBoolean("vip_" + date, true).apply() } })
+                else -> HomeScreen(current, regular, vip, regularShown, vipShown, { settings = true }, { if (!regularShown) showRegularAd { regularShown = true } }, { if (!vipShown) showVipAd { vipShown = true } })
             }
         }
     }
