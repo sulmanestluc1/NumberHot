@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
         regularInterstitial = null
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdDismissedFullScreenContent() { lastInterstitialAt = System.currentTimeMillis(); adPrefs.edit().putLong("last_interstitial_at", lastInterstitialAt).apply(); done(); loadRegularInterstitial() }
-            override fun onAdFailedToShowFullScreenContent(error: AdError) { done(); loadInterstitial() }
+            override fun onAdFailedToShowFullScreenContent(error: AdError) { done(); loadRegularInterstitial() }
         }
         ad.show(this)
     }
