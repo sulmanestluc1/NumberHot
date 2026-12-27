@@ -24,8 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.google.android.gms.ads.*
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
-import com.google.android.gms.ads.rewarded.RewardedAd
-import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -70,11 +68,11 @@ private fun dailyNumberSet(date: String): List<Int> {
 }
 
 class MainActivity : ComponentActivity() {
-    private var interstitial: InterstitialAd? = null
-    private var rewarded: RewardedAd? = null
+    private var regularInterstitial: InterstitialAd? = null
+    private var vipInterstitial: InterstitialAd? = null
     private var lastInterstitialAt = 0L
-    private val interstitialId = BuildConfig.ADMOB_INTERSTITIAL_ID
-    private val rewardedId = BuildConfig.ADMOB_REWARDED_ID
+    private val regularInterstitialId = BuildConfig.ADMOB_REGULAR_INTERSTITIAL_ID
+    private val vipInterstitialId = BuildConfig.ADMOB_VIP_INTERSTITIAL_ID
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestAdConsent()
@@ -101,8 +99,8 @@ class MainActivity : ComponentActivity() {
         if (!allowed || adsInitialized) return
         adsInitialized = true
         MobileAds.initialize(this) {
-            loadInterstitial()
-            loadRewarded()
+            loadRegularInterstitial()
+            loadVipInterstitial()
         }
     }
     private fun showPrivacyOptions() {
@@ -113,41 +111,39 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    private fun loadInterstitial() {
-        InterstitialAd.load(this, interstitialId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
-            override fun onAdLoaded(ad: InterstitialAd) { interstitial = ad }
-            override fun onAdFailedToLoad(error: LoadAdError) { interstitial = null }
+    private fun loadRegularInterstitial() {
+        InterstitialAd.load(this, regularInterstitialId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
+            override fun onAdLoaded(ad: InterstitialAd) { regularInterstitial = ad }
+            override fun onAdFailedToLoad(error: LoadAdError) { regularInterstitial = null }
+        })
+    }
+    private fun loadVipInterstitial() {
+        InterstitialAd.load(this, vipInterstitialId, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
+            override fun onAdLoaded(ad: InterstitialAd) { vipInterstitial = ad }
+            override fun onAdFailedToLoad(error: LoadAdError) { vipInterstitial = null }
         })
     }
     private fun showRegularAd(done: () -> Unit) {
-        val ad = interstitial
+        val ad = regularInterstitial
         val adPrefs = getSharedPreferences("numberhot", 0)
         lastInterstitialAt = adPrefs.getLong("last_interstitial_at", lastInterstitialAt)
         if (ad == null || System.currentTimeMillis() - lastInterstitialAt < 4 * 60 * 60 * 1000L) { done(); return }
-        interstitial = null
+        regularInterstitial = null
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdDismissedFullScreenContent() { lastInterstitialAt = System.currentTimeMillis(); adPrefs.edit().putLong("last_interstitial_at", lastInterstitialAt).apply(); done(); loadInterstitial() }
+            override fun onAdDismissedFullScreenContent() { lastInterstitialAt = System.currentTimeMillis(); adPrefs.edit().putLong("last_interstitial_at", lastInterstitialAt).apply(); done(); loadRegularInterstitial() }
             override fun onAdFailedToShowFullScreenContent(error: AdError) { done(); loadInterstitial() }
         }
         ad.show(this)
     }
-    private fun loadRewarded() {
-        RewardedAd.load(this, rewardedId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
-            override fun onAdLoaded(ad: RewardedAd) { rewarded = ad }
-            override fun onAdFailedToLoad(error: LoadAdError) { rewarded = null }
-        })
-    }
     private fun showVipAd(done: () -> Unit) {
-        val ad = rewarded
-        if (ad == null) { done(); loadRewarded(); return }
-        rewarded = null
-        var revealed = false
-        val revealOnce = { if (!revealed) { revealed = true; done() } }
+        val ad = vipInterstitial
+        if (ad == null) { done(); loadVipInterstitial(); return }
+        vipInterstitial = null
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-            override fun onAdFailedToShowFullScreenContent(error: AdError) { revealOnce(); loadRewarded() }
-            override fun onAdDismissedFullScreenContent() { revealOnce(); loadRewarded() }
+            override fun onAdFailedToShowFullScreenContent(error: AdError) { done(); loadVipInterstitial() }
+            override fun onAdDismissedFullScreenContent() { done(); loadVipInterstitial() }
         }
-        ad.show(this) { revealOnce() }
+        ad.show(this)
     }
 }
 
