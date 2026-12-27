@@ -26,6 +26,14 @@ android {
         buildConfigField("String", "ADMOB_VIP_INTERSTITIAL_ID", "\"$vipInterstitialId\"")
         buildConfigField("String", "ADMOB_APP_OPEN_AD_ID", "\"$appOpenAdId\"")
     }
+    buildTypes {
+        getByName("debug") {
+            // Google test ad units: never use live ads while testing/debugging.
+            buildConfigField("String", "ADMOB_REGULAR_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "ADMOB_VIP_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "ADMOB_APP_OPEN_AD_ID", "\"ca-app-pub-3940256099942544/9257395921\"")
+        }
+    }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
