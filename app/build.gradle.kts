@@ -3,16 +3,12 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
-val testInterstitialId = "ca-app-pub-3940256099942544/1033173712"
-val testRewardedId = "ca-app-pub-3940256099942544/5224354917"
-val admobAppId = providers.gradleProperty("ADMOB_APP_ID").orNull?.takeIf { it.isNotBlank() } ?: testAdmobAppId
-val admobInterstitialId = providers.gradleProperty("ADMOB_INTERSTITIAL_ID").orNull?.takeIf { it.isNotBlank() } ?: testInterstitialId
-val admobRewardedId = providers.gradleProperty("ADMOB_REWARDED_ID").orNull?.takeIf { it.isNotBlank() } ?: testRewardedId
-val releaseRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
-if (releaseRequested && (admobAppId == testAdmobAppId || admobInterstitialId == testInterstitialId || admobRewardedId == testRewardedId)) {
-    throw GradleException("Set production ADMOB_APP_ID, ADMOB_INTERSTITIAL_ID and ADMOB_REWARDED_ID before building a release.")
-}
+val admobAppId = providers.gradleProperty("ADMOB_APP_ID").orNull?.takeIf { it.isNotBlank() }
+    ?: "ca-app-pub-2989444836657930~1824844136"
+val regularInterstitialId = providers.gradleProperty("ADMOB_REGULAR_INTERSTITIAL_ID").orNull?.takeIf { it.isNotBlank() }
+    ?: "ca-app-pub-2989444836657930/3129352795"
+val vipInterstitialId = providers.gradleProperty("ADMOB_VIP_INTERSTITIAL_ID").orNull?.takeIf { it.isNotBlank() }
+    ?: "ca-app-pub-2989444836657930/3204328237"
 
 android {
     namespace = "com.numberhot.app"
@@ -24,8 +20,8 @@ android {
         versionCode = 2
         versionName = "1.1.0"
         manifestPlaceholders["admobAppId"] = admobAppId
-        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobInterstitialId\"")
-        buildConfigField("String", "ADMOB_REWARDED_ID", "\"$admobRewardedId\"")
+        buildConfigField("String", "ADMOB_REGULAR_INTERSTITIAL_ID", "\"$regularInterstitialId\"")
+        buildConfigField("String", "ADMOB_VIP_INTERSTITIAL_ID", "\"$vipInterstitialId\"")
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
