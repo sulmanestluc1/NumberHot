@@ -27,6 +27,7 @@ jobs:
           ORG_GRADLE_PROJECT_ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
           ORG_GRADLE_PROJECT_ADMOB_REGULAR_INTERSTITIAL_ID: ${{ secrets.ADMOB_REGULAR_INTERSTITIAL_ID }}
           ORG_GRADLE_PROJECT_ADMOB_VIP_INTERSTITIAL_ID: ${{ secrets.ADMOB_VIP_INTERSTITIAL_ID }}
+          ORG_GRADLE_PROJECT_ADMOB_APP_OPEN_AD_ID: ${{ secrets.ADMOB_APP_OPEN_AD_ID }}
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
